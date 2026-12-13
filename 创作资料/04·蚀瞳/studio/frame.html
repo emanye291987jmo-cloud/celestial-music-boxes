@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060c17">
+<title>%%TITLE%% · 星轨八音盒</title>
+<style>
+:root{color-scheme:dark;--paper:#fff1d4;--gold:#edca85;--dim:#b6b7bd;--side:clamp(28px,4.4vw,100px);--edge:clamp(25px,5.4vh,80px);--song:"Noto Serif SC","Songti SC","STSong","SimSun","PMingLiU",serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;background:#030815;overflow:hidden;color:var(--paper);font-family:var(--song);user-select:none}
+button{display:inline-grid;place-items:center;background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit;transition:color .24s,opacity .24s,filter .3s;touch-action:manipulation}
+button:hover{filter:drop-shadow(0 0 8px #ffd876b3);color:white}
+button:focus-visible,input:focus-visible{outline:1px solid var(--gold);outline-offset:4px}
+button:active{opacity:.66}
+button svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.35;fill:none;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+canvas,#veil{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#stage{cursor:grab;outline:0}
+#veil{pointer-events:none;background:radial-gradient(ellipse at 50% 52%,transparent 40%,#0103104d 100%);mix-blend-mode:normal;transition:background-color 2.3s}
+header,nav,.player,.footnote,#label{position:fixed;z-index:1}
+header{top:var(--edge);left:var(--side);pointer-events:none;text-align:left}
+h1{font:400 clamp(31px,2.57vw,59px)/1.23 var(--song);letter-spacing:.225em;margin:0 -.22em 0 0;text-shadow:0 3px 24px #030812}
+.subtitle{display:flex;gap:.63em;align-items:center;font:400 clamp(9px,.677vw,16px)/1 Georgia,"Times New Roman",serif;letter-spacing:.233em;color:var(--gold);margin-top:13px}
+.subtitle svg{width:1.3em;fill:var(--gold)}
+nav{top:calc(var(--edge) + 1px);right:calc(var(--side) - 10px);display:flex;gap:clamp(4px,1vw,19px);color:#f3e2c7}
+nav button,.footnote button,#close{width:42px;height:42px}
+nav button svg{width:21px;height:21px}
+.player{width:clamp(208px,17.5vw,330px);left:var(--side);bottom:var(--edge)}
+.number{font:400 12px Georgia,serif;letter-spacing:.2em;display:flex;align-items:center;gap:11px;color:var(--gold);font-variant-numeric:lining-nums}
+.number i{display:block;width:33px;height:1px;background:#e5bb7680}.number small{font-size:11px;color:#ccbfab}
+h2{font:400 clamp(22px,1.78vw,34px)/1.53 var(--song);letter-spacing:.153em;margin:12px 0 13px}
+.controls{display:flex;align-items:center;justify-content:flex-start;gap:clamp(18px,1.74vw,37px);padding-top:9px;margin-left:-8px}
+.controls button{width:37px;height:43px}
+.controls button svg{width:20px;height:20px;stroke-width:1.35}
+#play{width:53px;height:53px;border-radius:50%;border:1px solid #ecc57dba;color:var(--gold);background:#cfae6920;position:relative}
+#play:before{content:"";position:absolute;inset:-5px;border:1px solid #efd09226;border-radius:inherit}
+#play:hover{background:#f4ce8529}
+#play svg{width:24px;height:24px;fill:currentColor;stroke:none}
+#pause,.playing #start,#muted,.quiet #sound,#collapse,:fullscreen #expand{display:none}
+.playing #pause,.quiet #muted,:fullscreen #collapse{display:block}
+.progress{display:flex;flex-direction:column;gap:1px}
+#seek{z-index:2;position:relative;width:100%;height:21px;margin:0;appearance:none;background:transparent;cursor:pointer;touch-action:none;--v:0%}
+#seek::-webkit-slider-runnable-track{height:1px;background:linear-gradient(to right,var(--gold) var(--v),#ffedc557 var(--v))}
+#seek::-moz-range-track{height:1px;background:#ffedc557}#seek::-moz-range-progress{background:var(--gold);height:1px}
+#seek::-webkit-slider-thumb{appearance:none;width:6px;height:6px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 10px #ffbd47;margin-top:-2.5px}
+#seek::-moz-range-thumb{background:var(--gold);width:6px;height:6px;border:0}
+.time{display:flex;justify-content:space-between;font:400 11px/1.4 Georgia,serif;letter-spacing:.1em;color:#d6ccbd;font-variant-numeric:tabular-nums lining-nums}
+.footnote{display:flex;align-items:center;gap:11px;bottom:var(--edge);right:calc(var(--side) - 8px);color:#e6dccb}
+.footnote span{font-size:12px;letter-spacing:.16em;opacity:.8}.footnote b{font-weight:400;color:var(--gold);margin:0 5px}
+.footnote button svg{width:20px}
+#label{display:flex;align-items:center;gap:10px;letter-spacing:.19em;color:var(--gold);font-size:14px;white-space:nowrap;transition:opacity .32s;will-change:transform;left:0;top:0;height:32px;text-shadow:0 2px 5px #0a1222}
+#label svg{width:60px;height:35px;stroke-width:.8px}
+#label.vanish{opacity:0;pointer-events:none}#label.below svg{transform:rotate(180deg);order:2}
+.short{display:none}
+dialog{width:min(422px,90vw);max-height:90dvh;overflow:auto;margin:auto;padding:40px 34px 32px;border:1px solid #dfbf805e;background:linear-gradient(149deg,#182a41f7,#080e1bf7);color:var(--paper);box-shadow:0 23px 90px #0008}
+dialog::backdrop{background:#0005108c;backdrop-filter:blur(8px)}
+#close{position:absolute;right:8px;top:8px}#close svg{width:17px}
+dialog h2{margin:14px 0 17px;font-size:26px}
+dialog p{font:400 14px/2 var(--song);letter-spacing:.066em;color:#ebdfcc;margin:12px 0}
+dialog .hint{font-size:12px;color:#beb9b1;letter-spacing:.06em}
+#pieces{margin:22px auto;border-top:1px solid #ffe0a329}
+#pieces button{display:flex;gap:14px;letter-spacing:.13em;font-size:15px;width:100%;padding:15px 2px;border-bottom:1px solid #ffe0a329}
+#pieces button span{margin-left:auto;letter-spacing:.05em;font:12px Georgia,serif;color:#cbbd9e}
+#pieces button i{width:24px;font:italic 14px Georgia,serif;color:#d6b47199}
+#pieces .here{color:var(--gold)}#pieces .here i{color:inherit}
+#error{position:fixed;top:40%;width:100%;text-align:center;padding:10vw;z-index:4;background:#0b1323}
+@media (max-aspect-ratio:13/10){.footnote span{display:none}.player{width:183px}.controls{gap:15px}}
+@media (max-aspect-ratio:11/10),(max-width:700px) and (orientation:portrait){
+:root{--side:6vw;--edge:max(env(safe-area-inset-top),4.1vh)}h1{font-size:clamp(24px,6.4vw,36px)}.subtitle{font-size:8px;margin-top:9px;gap:4px;letter-spacing:.159em}
+nav{gap:1vw;right:4vw;top:var(--edge)}nav button,.footnote button{width:36px;height:36px}nav button svg{width:18px;height:18px}
+.player{width:84vw;max-width:440px;bottom:max(4.2vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:5px}
+.track{grid-column:1;grid-row:1}.number{font-size:10px;gap:7px}.number i{width:20px}.number small{font-size:9px}h2{font-size:clamp(16px,4.6vw,23px);margin:5px 0 0;letter-spacing:.088em}
+.controls{grid-column:2;grid-row:1;gap:clamp(5px,2.77vw,21px);padding:0;margin:0}.controls button{width:32px}#play{width:43px;height:43px}
+.progress{grid-row:2;grid-column:1/3}#label{font-size:12px;letter-spacing:.11em;height:26px}#label svg{width:28px}
+.footnote{bottom:calc(max(4.2vh,env(safe-area-inset-bottom)) + 112px);right:5vw}.footnote span{display:none}
+}
+@media (orientation:landscape) and (max-height:580px){
+:root{--edge:20px;--side:26px}
+h1{font-size:24px}.subtitle{font-size:8px;letter-spacing:.125em;margin-top:7px}
+nav{gap:0}nav button{width:36px;height:36px}nav button svg{width:18px}
+.player{width:145px}.controls{gap:14px}#play{width:38px;height:38px}.number,.time{font-size:10px}
+h2{font-size:17px;margin:5px 0 0}.footnote span{display:none}#label{font-size:11px}#label svg{width:29px}
+}
+#tempo{margin-left:auto;color:var(--gold);font-size:10px;letter-spacing:.12em}
+dialog{scrollbar-width:thin}#pieces button{padding:12px 2px}
+#pieces button em{font:normal 11px Georgia,serif;letter-spacing:.09em;color:#bda77e}
+#pieces button span{margin-left:auto}
+#pieces button i{font-size:13px}
+@media (max-aspect-ratio:11/10){#tempo{margin-left:4px;font-size:8px}.track .number{width:max-content}.number i{width:15px}}
+@media (max-width:350px){#tempo{display:none}}
+#detail{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:36px;color:var(--gold)}
+#detail span{display:block;opacity:1;font-size:12px;letter-spacing:.11em}
+#detail[aria-pressed=true] #add{display:none}
+.footnote{background:radial-gradient(ellipse at center,#02040a2b,transparent 75%);text-shadow:0 1px 6px #000}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .34s;background:linear-gradient(90deg,#020408ab 0%,#02040855 17%,transparent 36%),radial-gradient(ellipse at 4% 90%,#01030bc2,transparent 30%),radial-gradient(ellipse at 3% 4%,#01030b80,transparent 29%)}
+body.macro::after{opacity:1}body.macro header,body.macro .player{filter:drop-shadow(0 1px 5px #000)}
+@media(max-aspect-ratio:11/10){body::after{background:linear-gradient(180deg,#03040899,transparent 24%,transparent 65%,#0304088a)}}
+body.macro .footnote>span{display:none}
+@media(max-aspect-ratio: 3/2){.footnote>span{display:none}}
+@media(max-aspect-ratio: 13/10){.player{max-width:24vw}}
+@media(max-aspect-ratio: 11/10){.player{max-width:440px}.footnote{bottom:calc(max(4.2vh,env(safe-area-inset-bottom)) + 108px)}}
+@media(max-height:640px) and (orientation:landscape){.footnote>span{display:none}}
+#veil{background:radial-gradient(ellipse at 50% 38%,#ed994551 0%,#da7a3024 23%,transparent 55%),linear-gradient(180deg,#12243375 0%,#40698568 25%,#e7925469 52%,#bd70453a 63%,#48302220 80%,#02050b30 100%);transition:none}
+#phase{color:#f1d8a8;font:11px var(--song);letter-spacing:.24em;margin-left:.24em}
+.totality #phase{color:#e7f6ff}
+.totality #start{display:none}
+#again{display:none}
+.totality:not(.playing) #again{display:block;stroke:currentColor;stroke-width:1.5;fill:none}
+#depths{opacity:0;pointer-events:none;transform:scale(1.04)}
+#watch{position:fixed;z-index:3;right:var(--side);top:calc(var(--edge) + 48px);padding:7px 0;font:13px var(--song);letter-spacing:.16em;color:#ffe1ad;opacity:0;visibility:hidden;text-shadow:0 2px 7px #0c0504;transition:opacity .42s}
+.nightfall:not(.macro) #watch{opacity:1;visibility:visible}
+#watch:hover{color:white}
+.nightfall #phase{color:#ffc696}
+.nightfall #label{visibility:hidden}
+#pieces button{padding-block:10px}
+@media(max-width:600px){#watch{font-size:11px;top:calc(var(--edge) + 39px)}}
+</style>
+</head>
+<body>
+<canvas id="cosmos" aria-hidden="true"></canvas><canvas id="depths" aria-hidden="true"></canvas><div id="veil"></div>
+<canvas id="stage" tabindex="0" aria-label="立体八音盒，拖动旋转，滚轮或双指缩放。轻点盒身播放，拨钥匙换曲。"></canvas>
+<header><h1>%%TITLE%%</h1><div class="subtitle"><svg viewBox="0 0 20 20"><path d="M10 0 11.5 7.9 18 3 12.2 8.7 20 10 12.2 11.3 18 17 11.5 12.1 10 20 8.5 12.1 2 17 7.8 11.3 0 10 7.8 8.7 2 3 8.5 7.9Z"/></svg>%%EN%%</div></header>
+<nav aria-label="工具">
+<button id="about" title="作品与曲目" aria-label="作品与曲目"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4.6v14q5-1.6 10 1.4 5-3 10-1.4v-14Q17 3 12 6v14M5 8.2q2-.3 4 .6M5 11.7q2-.3 4 .6"/></svg></button>
+<button id="volume" title="静音" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="sound" d="M15.5 8.6a5 5 0 0 1 0 6.8M18.4 5.5a9 9 0 0 1 0 13"/><path id="muted" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button id="screen" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path id="expand" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><path id="collapse" d="M9 4v5H4m11-5v5h5M9 20v-5H4m11 5v-5h5"/></svg></button>
+</nav>
+<section class="player" aria-label="八音盒播放器">
+<div class="track" aria-live="polite"><div class="number"><span id="num">01</span><i></i><small>08</small><small id="tempo"></small></div><h2 id="name">祂醒来之前</h2></div>
+<div class="progress"><input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="演奏进度"><div class="time"><span id="elapsed">0:00</span><span id="phase" aria-hidden="true">初亏</span><span id="length">1:00</span></div></div>
+<div class="controls">
+<button id="prev" aria-label="上一曲" title="上一曲  ←"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button>
+<button id="play" aria-label="播放" title="播放  Space"><svg viewBox="0 0 24 24"><path id="again" d="M5 11a7.5 7.5 0 1 1 1.9 6.4M5 5.5V11h5.5"/><path id="start" d="M7.9 4.9q0-1.25 1.2-.52l11 6.8q1.24.82 0 1.64l-11 6.8q-1.2.73-1.2-.52Z"/><path id="pause" d="M6.9 5H10v14H6.9ZM14 5h3.1v14H14Z"/></svg></button>
+<button id="next" aria-label="下一曲" title="下一曲  →"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
+</div></section>
+<div class="footnote"><span>拖动旋转 <b>·</b> 滚轮缩放</span><button id="detail" title="细看发条  K" aria-label="细看发条" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.9"/><path d="m15 15 6 6m-14-11h6" /><path id="add" d="M10 7v6"/></svg><span>细看发条</span></button><button id="reset" title="回到正面  R" aria-label="回到正面"><svg viewBox="0 0 24 24"><path d="M5.3 7.9A8 8 0 1 1 4.2 14M5 3v5h5"/><path d="m12 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/></svg></button></div>
+<button id="label" class="vanish" title="点按或拨动钥匙，切换乐曲"><svg viewBox="0 0 60 35"><path d="m2 31 17-17h40"/><path d="M2 28l3 3-3 3-3-3Z" fill="currentColor"/></svg>拨动换曲</button>
+<button id="watch" title="拖动塔灯照向巨眼、触须或神殿。按 L 让巨眼闭合。">照向巨眼  ↗</button>
+<dialog id="book" aria-labelledby="chapter"><button id="close" aria-label="合上曲目"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></svg></button>
+<div class="number">OP. %%OP%% <i></i> MUSIC BOX</div><h2 id="chapter">%%TITLE%%</h2>
+<p>%%TEXT%%</p>
+<div id="pieces"></div>
+<p class="hint">轻点盒身播放或暂停。右下角的放大镜可近看发条。向下拨金钥匙换到下一曲，向上拨回上一曲。拖动旋转，用滚轮或双指缩放。</p>
+<p class="hint">%%ABOUT%%</p>
+</dialog>
+<div id="error" hidden>请在支持 WebGL 2 的浏览器中开启硬件加速，再打开八音盒。</div>
+<!-- /*license*/ -->
+<script>/*script*/</script>
+</body></html>
